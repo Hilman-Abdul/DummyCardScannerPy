@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pilih Metode Pembayaran</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .method-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .method-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        .icon {
+            width: 40px;
+            height: 40px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 font-sans">
+
+    <div class="w-full max-w-lg bg-white p-8 rounded-xl shadow-2xl">
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-2 text-center">Pilih Metode Pembayaran</h1>
+        <p class="text-gray-600 text-center mb-6">Pilih salah satu metode untuk melanjutkan transaksi Anda.</p>
+        
+        <div class="space-y-4">
+            <!-- Pilihan 1: Virtual Account -->
+            <a href="proses_pembayaran.html?method=va" class="method-card flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-indigo-500 bg-white">
+                <div class="flex items-center space-x-4">
+                    <span class="icon text-blue-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.25a2.25 2.25 0 00-2.25-2.25h-15a2.25 2.25 0 00-2.25 2.25v12.5a2.25 2.25 0 002.25 2.25z" />
+                        </svg>
+                    </span>
+                    <span class="text-lg font-semibold text-gray-700">Virtual Account</span>
+                </div>
+                <span class="text-gray-400">Pilih &rarr;</span>
+            </a>
+
+            <!-- Pilihan 2: E-Wallet -->
+            <a href="proses_pembayaran.html?method=ewallet" class="method-card flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-indigo-500 bg-white">
+                <div class="flex items-center space-x-4">
+                    <span class="icon text-green-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </span>
+                    <span class="text-lg font-semibold text-gray-700">E-Wallet (Gopay, OVO, dll)</span>
+                </div>
+                <span class="text-gray-400">Pilih &rarr;</span>
+            </a>
+            
+            <!-- Pilihan 3: Retail/Minimarket -->
+            <a href="proses_pembayaran.html?method=retail" class="method-card flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-indigo-500 bg-white">
+                <div class="flex items-center space-x-4">
+                    <span class="icon text-red-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.5h16.5M4.5 19.5h15m-10.5-9L12 12m0 0l-1.5 1.5M12 12l1.5 1.5m-3-3l3 3m0 0l-3 3m-3-3l3 3m3-3l3 3m-3-3l3-3m-3 3l-3 3" />
+                        </svg>
+                    </span>
+                    <span class="text-lg font-semibold text-gray-700">Retail (Alfamart, Indomaret)</span>
+                </div>
+                <span class="text-gray-400">Pilih &rarr;</span>
+            </a>
+        </div>
+
+        <div class="mt-8 text-center">
+            <a href="test_scan.html" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium transition duration-150">
+                &larr; Batalkan dan Ulangi Scan
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>

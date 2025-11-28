@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uji Coba Realtime Card Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gaya khusus untuk container video/canvas */
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        #videoElement {
+            width: 100%; 
+            display: block;
+            border-radius: 12px;
+            transform: scaleX(-1); /* Membalikkan tampilan kamera (selfie-mode) */
+            position: absolute; /* Agar canvas bisa diletakkan di atasnya */
+            top: 0;
+            left: 0;
+        }
+        #overlayCanvas {
+            position: relative; /* Canvas utama sebagai layer overlay */
+            width: 100%;
+            height: auto;
+            display: block;
+            z-index: 10;
+            transform: scaleX(-1); /* Membalikkan agar sesuai dengan video */
+        }
+        #resultMessage {
+            min-height: 50px;
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 font-sans">
+
+    <div class="w-full max-w-xl bg-white p-6 md:p-8 rounded-xl shadow-2xl">
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-2 text-center">Uji Coba Realtime Card Scanner</h1>
+        <p class="text-gray-600 text-center mb-6">Deteksi kartu persegi panjang berjalan otomatis (setiap 200ms) ke server Python.</p>
+
+        <!-- Container Video dan Canvas Overlay -->
+        <div class="video-container mb-6">
+            <!-- Video di bawah -->
+            <video id="videoElement" autoplay playsinline></video>
+            <!-- Canvas di atas untuk menggambar bounding box -->
+            <canvas id="overlayCanvas" style="background: transparent;"></canvas>
+            <!-- Canvas tersembunyi untuk mengambil frame -->
+            <canvas id="hiddenCanvas" class="hidden"></canvas> 
+        </div>
+
+        <!-- Audio Element for Beep Sound -->
+        <audio id="beepSound" src="https://www.soundjay.com/buttons/beep-07.wav" preload="auto"></audio>
+
+        <!-- Status & Pesan -->
+        <div class="text-center">
+            <p id="statusMessage" class="py-3 px-4 bg-indigo-100 text-indigo-700 font-semibold rounded-lg mb-4 shadow-sm">
+                MEMULAI KAMERA...
+            </p>
+            <p id="detectionStatus" class="text-sm font-medium text-gray-500">
+                [MENUNGGU OBJEK]
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('videoElement');
+        const overlayCanvas = document.getElementById('overlayCanvas');
+        const overlayCtx = overlayCanvas.getContext('2d');
+        const hiddenCanvas = document.getElementById('hiddenCanvas');
+        const hiddenCtx = hiddenCanvas.getContext('2d');
+        const statusMessage = document.getElementById('statusMessage');
+        const detectionStatus = document.getElementById('detectionStatus');
+        const beepSound = document.getElementById('beepSound');
+
+        // URL endpoint Flask (langsung ke 5000)
+        const FLASK_SCAN_URL = 'http://127.0.0.1:5000/api/scan-ktp'; 
+        const SCAN_INTERVAL_MS = 200; 
+        
+        // URL REDIRECT LOKAL (Sesuai permintaan Anda)
+        const PAYMENT_URL = 'coba_pembayaran.html'; 
+        
+        let streamActive = false;
+        let hasScanned = false; // Status baru: Untuk memastikan redirect hanya 1x
+
+        // ----------------------------------------------------
+        // 1. Inisialisasi Kamera (WebRTC)
+        // ----------------------------------------------------
+
+        function startCamera() {
+            statusMessage.textContent = 'MEMULAI KAMERA...';
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }) 
+                .then(stream => {
+                    video.srcObject = stream;
+                    video.onloadedmetadata = () => {
+                        overlayCanvas.width = video.videoWidth;
+                        overlayCanvas.height = video.videoHeight;
+                        hiddenCanvas.width = video.videoWidth;
+                        hiddenCanvas.height = video.videoHeight;
+                        streamActive = true;
+                        statusMessage.textContent = 'MENCARI OBJEK...';
+                        setInterval(scanFrame, SCAN_INTERVAL_MS);
+                    };
+                })
+                .catch(err => {
+                    statusMessage.textContent = 'ERROR: Gagal mengakses kamera.';
+                    detectionStatus.textContent = `[${err.name}] Periksa izin kamera.`;
+                    statusMessage.classList.remove('bg-indigo-100');
+                    statusMessage.classList.add('bg-red-200', 'text-red-800');
+                    console.error("Gagal akses kamera:", err);
+                });
+        }
+
+        // Mulai kamera saat halaman dimuat
+        window.onload = startCamera;
+
+
+        // ----------------------------------------------------
+        // 2. Fungsi Deteksi dan Gambar Bounding Box
+        // ----------------------------------------------------
+        
+        function drawBoundingBox(bbox) {
+            overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+            if (bbox) {
+                const { x, y, w, h } = bbox;
+                overlayCtx.strokeStyle = 'rgba(52, 211, 153, 1)'; // Hijau
+                overlayCtx.lineWidth = 4;
+                overlayCtx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                overlayCtx.shadowBlur = 10;
+                overlayCtx.strokeRect(x, y, w, h);
+                overlayCtx.fillStyle = 'rgba(52, 211, 153, 0.2)';
+                overlayCtx.fillRect(x, y, w, h);
+            }
+        }
+
+        async function scanFrame() {
+            // Guard clause baru: Jangan scan jika sudah berhasil dan menunggu redirect
+            if (!streamActive || video.paused || video.ended || hasScanned) return;
+
+            // ... (Kode untuk mengambil frame) ...
+            hiddenCtx.drawImage(video, 0, 0, hiddenCanvas.width, hiddenCanvas.height);
+            const blob = await new Promise(resolve => {
+                hiddenCanvas.toBlob(resolve, 'image/jpeg', 0.8);
+            });
+            if (!blob) return;
+
+            const formData = new FormData();
+            formData.append('image', blob, 'card_frame.jpg'); 
+
+            try {
+                const response = await fetch(FLASK_SCAN_URL, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP Error status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // 4. Proses Balasan dari Flask
+                if (data.success) {
+                    if (data.detected) {
+                        // --- LOGIKA BARU: BEEP dan REDIRECT ---
+                        if (!hasScanned) {
+                            hasScanned = true; // Set status ke True
+
+                            // 1. Bunyikan Suara TIT
+                            beepSound.play().catch(e => console.log("Gagal memutar suara:", e));
+
+                            // 2. Tampilkan Status Berhasil
+                            statusMessage.textContent = 'KARTU DITEMUKAN! MENGALIHKAN...';
+                            statusMessage.classList.remove('bg-indigo-100', 'bg-red-200');
+                            statusMessage.classList.add('bg-green-200', 'text-green-800');
+                            detectionStatus.textContent = `[VERIFIKASI BERHASIL] Area: ${data.detected_area} pixel²`;
+                            drawBoundingBox(data.bounding_box);
+
+                            // 3. Hentikan Video dan Tunggu Redirect (misal 1 detik)
+                            setTimeout(() => {
+                                // Hentikan stream kamera agar tidak mengganggu browser
+                                video.srcObject.getTracks().forEach(track => track.stop());
+                                // Lakukan Redirect ke halaman pembayaran LOKAL
+                                window.location.href = PAYMENT_URL; 
+                            }, 1000); // Tunggu 1 detik setelah beep
+
+                            return; // Keluar dari loop scanFrame
+                        }
+
+                    } else {
+                        // Tampilkan status menunggu (Jika hasScanned masih false)
+                        if (!hasScanned) {
+                            statusMessage.textContent = 'MENCARI OBJEK...';
+                            statusMessage.classList.remove('bg-green-200', 'bg-red-200');
+                            statusMessage.classList.add('bg-indigo-100', 'text-indigo-700');
+                            detectionStatus.textContent = '[MENUNGGU KARTU] Objek belum terdeteksi.';
+                            drawBoundingBox(null);
+                        }
+                    }
+                } else {
+                    throw new Error(data.message || 'Respons server tidak valid.');
+                }
+
+            } catch (error) {
+                statusMessage.textContent = 'KONEKSI GAGAL';
+                detectionStatus.textContent = `[ERROR KONEKSI] ${error.message}`;
+                statusMessage.classList.remove('bg-indigo-100', 'bg-green-200');
+                statusMessage.classList.add('bg-red-200', 'text-red-800');
+                console.error("Scan Error:", error);
+                drawBoundingBox(null);
+            }
+        }
+    </script>
+</body>
+</html>
